@@ -19,25 +19,25 @@ BASE="${E2E_BASE_URL%/}"
 echo "→ GET ${BASE}/api/health"
 HEALTH=$(curl -sSf --max-time 10 "${BASE}/api/health")
 echo "  ${HEALTH}"
-echo "${HEALTH}" | grep -q '"status":"ok"' || {
+[[ "$HEALTH" == *'"status":"ok"'* ]] || {
   echo "✗ /api/health did not return status=ok"
   exit 1
 }
 
 echo "→ GET ${BASE}/"
 INDEX=$(curl -sSf --max-time 10 "${BASE}/")
-echo "${INDEX}" | grep -qi '<title' || {
+grep -qi '<title' <<< "$INDEX" || {
   echo "✗ frontend did not return HTML (no <title> tag)"
   exit 1
 }
 
 echo "→ GET ${BASE}/api/metrics"
 METRICS=$(curl -sSf --max-time 10 -H 'Accept: text/plain' "${BASE}/api/metrics")
-echo "${METRICS}" | grep -q '^# HELP' || {
+[[ "$METRICS" == '# HELP'* ]] || {
   echo "✗ /api/metrics did not return Prometheus exposition format (no '# HELP' lines)"
   exit 1
 }
-echo "${METRICS}" | grep -q 'nodejs_heap_size_used_bytes' || {
+[[ "$METRICS" == *'nodejs_heap_size_used_bytes'* ]] || {
   echo "✗ /api/metrics missing default Node.js metrics (nodejs_heap_size_used_bytes)"
   exit 1
 }
