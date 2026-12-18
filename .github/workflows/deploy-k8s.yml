@@ -71,6 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           command -v envsubst >/dev/null || { sudo apt-get update && sudo apt-get install -y gettext-base; }
+          # shellcheck disable=SC2016 # envsubst needs literal variable names.
           envsubst '${IMAGE} ${APP_VERSION}' < k8s/backend.yaml | kubectl apply -f -
           kubectl rollout status deployment/backend --timeout=120s
 
