@@ -43,3 +43,12 @@ E2E_BASE_URL=https://davidov.tech bash scripts/smoke.sh
 
 The single VPS and its `local-path` volume are a single point of failure.
 Keep database backups outside the VPS; the PVC alone is not a backup.
+
+## CI access
+
+The `deploy-k8s.yml` workflow uses the GitHub Actions secret `CI_DEPLOY_KEY`.
+Its public key is restricted in the VPS `deploy` user's `authorized_keys` to
+`scripts/ci-deploy-backend.sh`, which accepts only a full commit SHA and updates
+the backend image and version. The runner verifies the VPS host key from
+`.github/ci-known-hosts`. The private key is held outside Git and must be added
+to the repository's Actions secrets. `KUBE_CONFIG` is no longer used by CI.
