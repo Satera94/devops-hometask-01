@@ -1,42 +1,55 @@
-# Единая точка входа: ingress-nginx принимает 80/443, маршрутизирует по пути.
-# Замени davidov.tech на свой домен (тот же, что был в hw3).
-#
-#   /      → frontend (React-статика)
-#   /api   → backend  (NestJS)
-#
-# Тонкость: у backend НЕТ префикса /api (роуты живут в корне: /todos, /health,
-# /ready, /metrics, /test/reset). Поэтому /api надо СРЕЗАТЬ перед проксированием —
-# это делает аннотация rewrite-target вместе с regex-группами в path:
-#   path /api(/|$)(.*)  → группа $2 = всё после /api  → rewrite-target /$2
-#   /api/todos → /todos,  /api/health → /health,  /api → /
-# Для фронта путь /()(.*) даёт $2 = весь путь → /$2 = тот же путь (identity).
+# Browser /api/todos -> Traefik -> strip /api -> backend /todos.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-api-prefix
+spec:
+  stripPrefix:
+    prefixes:
+      - /api
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: app-ingress
+  name: backend-ingress
   annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /$2
-    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
-    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: default-strip-api-prefix@kubernetescrd
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   tls:
     - hosts:
         - davidov.tech
-      secretName: app-tls           # сюда cert-manager положит сертификат Let's Encrypt
+      secretName: app-tls
   rules:
     - host: davidov.tech
       http:
         paths:
-          - path: /api(/|$)(.*)
-            pathType: ImplementationSpecific
+          - path: /api
+            pathType: Prefix
             backend:
               service:
                 name: backend
                 port:
                   number: 80
-          - path: /()(.*)
-            pathType: ImplementationSpecific
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - davidov.tech
+      secretName: app-tls
+  rules:
+    - host: davidov.tech
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
             backend:
               service:
                 name: frontend

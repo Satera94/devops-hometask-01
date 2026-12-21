@@ -1,0 +1,17 @@
+# During migration, NodePort lets us test Traefik while host nginx still owns 80/443.
+# After the final database copy, switch service.spec.type to LoadBalancer.
+service:
+  spec:
+    type: NodePort
+ports:
+  web:
+    nodePort: 30080
+  websecure:
+    nodePort: 30443
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi

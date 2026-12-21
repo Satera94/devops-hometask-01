@@ -21,7 +21,7 @@ spec:
         - name: dockerhub-cred
       containers:
         - name: frontend
-          image: satera94/todo-front:latest
+          image: satera94/todo-front:sha-8687a0ccac0c382322b6d2a320076786fa89c5ed
           ports:
             - containerPort: 80
           resources:

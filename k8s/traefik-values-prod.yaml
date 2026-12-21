@@ -1,0 +1,11 @@
+# Use after stopping host nginx; k3s ServiceLB binds the public 80/443 ports.
+service:
+  spec:
+    type: LoadBalancer
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi
